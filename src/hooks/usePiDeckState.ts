@@ -191,6 +191,7 @@ function normalizeState(parsed: Partial<AppState>): AppState {
       bridgeUrl: typeof rawVps.bridgeUrl === 'string' ? rawVps.bridgeUrl : '',
       pinEnabled: Boolean(rawVps.pinEnabled && rawVps.pinHash && rawVps.pinSalt),
       failoverEnabled: typeof rawVps.failoverEnabled === 'boolean' ? rawVps.failoverEnabled : true,
+      hapticsEnabled: typeof rawVps.hapticsEnabled === 'boolean' ? rawVps.hapticsEnabled : true,
     },
   };
 }

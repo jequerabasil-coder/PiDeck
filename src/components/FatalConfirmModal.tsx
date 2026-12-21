@@ -23,7 +23,7 @@ export function FatalConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-[70] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Konfirmasi perintah berisiko tinggi"
@@ -35,7 +35,7 @@ export function FatalConfirmModal({
         className="absolute inset-0 cursor-default"
       />
 
-      <div className="relative w-full max-w-md rounded-t-3xl border border-rose-200 bg-white p-5 pb-safe shadow-2xl sm:rounded-2xl dark:border-rose-900/60 dark:bg-[#181A1F]">
+      <div className="animate-sheet-up relative w-full max-w-md rounded-t-3xl border border-rose-200 bg-white p-5 pb-safe shadow-2xl sm:rounded-2xl dark:border-rose-900/60 dark:bg-[#181A1F]">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400">

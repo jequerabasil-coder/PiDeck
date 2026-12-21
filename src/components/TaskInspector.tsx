@@ -140,7 +140,7 @@ export function TaskInspector({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
+      className="animate-fade-in fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Detail pekerjaan agent"
@@ -151,7 +151,7 @@ export function TaskInspector({
         onClick={onClose}
         className="flex-1 cursor-default"
       />
-      <aside className="relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl border-l border-slate-200 dark:bg-[#141519] dark:border-[#252830]">
+      <aside className="animate-drawer-in relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl border-l border-slate-200 dark:bg-[#141519] dark:border-[#252830]">
         {/* Header */}
         <header className="shrink-0 border-b border-slate-200 px-5 py-4 dark:border-[#24272F]">
           <div className="flex items-start justify-between gap-3">

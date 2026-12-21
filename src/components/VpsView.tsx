@@ -11,6 +11,7 @@ import type {
   VpsSettings,
 } from '../types';
 import { formatRamGb } from '../utils/format';
+import { triggerHaptic } from '../lib/haptics';
 import { BridgeAndApkSection } from './BridgeAndApkSection';
 import { CostFailoverSection } from './CostFailoverSection';
 import { CustomProvidersSection } from './CustomProvidersSection';
@@ -354,6 +355,27 @@ export function VpsView({
             />
           </label>
 
+          <label className="flex min-h-[48px] cursor-pointer items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                Getar & Haptic HP
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Feedback getaran halus saat swipe izin dan konfirmasi aksi
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={vps.hapticsEnabled}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                onUpdateVps({ hapticsEnabled: enabled });
+                if (enabled) triggerHaptic('tick', true);
+              }}
+              className="h-5 w-5 rounded border-slate-300 accent-blue-700"
+            />
+          </label>
+
           <div className="flex flex-col gap-3 pt-1">
             <p className="text-xs leading-relaxed text-slate-500 dark:text-[#8E929C]">
               {vps.vpsConnected
@@ -364,14 +386,14 @@ export function VpsView({
               <button
                 type="button"
                 onClick={onLoadDemo}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-medium text-white hover:bg-blue-500 whitespace-nowrap"
+                className="btn-press inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-medium text-white hover:bg-blue-500 whitespace-nowrap"
               >
                 Muat 4 Agent Demo
               </button>
               <button
                 type="button"
                 onClick={onResetPrototype}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#323640] dark:text-[#E5E7EB] dark:hover:bg-[#23262E] whitespace-nowrap"
+                className="btn-press inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-[#323640] dark:text-[#E5E7EB] dark:hover:bg-[#23262E] whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset Kosong

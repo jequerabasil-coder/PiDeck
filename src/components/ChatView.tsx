@@ -48,7 +48,17 @@ export function ChatView({
   const [handoffMsg, setHandoffMsg] = useState<ChatMessage | null>(null);
   const [handoffTargetId, setHandoffTargetId] = useState<string>('');
   const [handoffNote, setHandoffNote] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current !== null) {
+        window.clearTimeout(typingTimerRef.current);
+      }
+    };
+  }, []);
 
   const voice = useVoiceInput((text) => {
     setDraft((prev) => (prev ? `${prev} ${text}` : text));
@@ -75,7 +85,7 @@ export function ChatView({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [threadMessages.length, activeThread?.id]);
+  }, [threadMessages.length, activeThread?.id, isTyping]);
 
   if (agents.length === 0) {
     return (
@@ -110,6 +120,14 @@ export function ChatView({
     if (!activeThread) setActiveThreadId(tid);
     onSendMessage(tid, draft);
     setDraft('');
+    setIsTyping(true);
+    if (typingTimerRef.current !== null) {
+      window.clearTimeout(typingTimerRef.current);
+    }
+    typingTimerRef.current = window.setTimeout(() => {
+      setIsTyping(false);
+      typingTimerRef.current = null;
+    }, 650);
   };
 
   const openHandoffSheet = (msg: ChatMessage) => {
@@ -300,7 +318,7 @@ export function ChatView({
                 return (
                   <div
                     key={msg.id}
-                    className={`flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
+                    className={`animate-msg-in flex gap-2.5 ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     {!isUser && <AgentAvatar agent={sender} size="xs" className="mt-1" />}
 
@@ -384,6 +402,27 @@ export function ChatView({
                 );
               })
             )}
+
+            {isTyping && (
+              <div className="animate-msg-in flex items-center gap-2.5" aria-live="polite">
+                <AgentAvatar
+                  agent={activeThread?.mode === 'direct' ? agentMap.get(activeThread.agentIds[0]) : agents[0]}
+                  size="xs"
+                />
+                <div className="inline-flex items-center gap-1 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-[#262932] dark:bg-[#1E2027]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-typing-dot dark:bg-[#9CA0AA]" />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-typing-dot dark:bg-[#9CA0AA]"
+                    style={{ animationDelay: '160ms' }}
+                  />
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-typing-dot dark:bg-[#9CA0AA]"
+                    style={{ animationDelay: '320ms' }}
+                  />
+                </div>
+              </div>
+            )}
+
             <div ref={endRef} />
           </div>
 
@@ -470,11 +509,11 @@ export function ChatView({
             type="button"
             aria-label="Tutup dialog handoff"
             onClick={() => setHandoffMsg(null)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
+            className="animate-fade-in fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
           <form
             onSubmit={confirmHandoff}
-            className="relative z-10 w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl sm:p-6 dark:border-[#2A2E37] dark:bg-[#181A1F]"
+            className="animate-sheet-up relative z-10 w-full max-w-md rounded-t-3xl border border-slate-200 bg-white p-5 pb-8 shadow-2xl sm:rounded-2xl sm:p-6 dark:border-[#2A2E37] dark:bg-[#181A1F]"
           >
             <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200 sm:hidden dark:bg-slate-700" />
             <div className="flex items-center justify-between">

@@ -57,7 +57,7 @@ export function NewTaskModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-task-title"
@@ -68,7 +68,7 @@ export function NewTaskModal({
         onClick={onClose}
         className="absolute inset-0 cursor-default"
       />
-      <div className="relative z-10 w-full max-w-lg rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:bg-[#181A1F] border border-slate-200 dark:border-[#2A2D36] pb-safe">
+      <div className="animate-sheet-up relative z-10 w-full max-w-lg rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl dark:bg-[#181A1F] border border-slate-200 dark:border-[#2A2D36] pb-safe">
         <div className="mx-auto mt-2.5 h-1.5 w-10 rounded-full bg-slate-300 sm:hidden dark:bg-[#3A3E4A]" />
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-[#24272F]">
           <h2 id="new-task-title" className="text-base font-semibold text-slate-900 dark:text-[#F5F5F7]">

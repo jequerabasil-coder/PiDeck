@@ -215,6 +215,14 @@ export function BoardView({
                     </p>
 
                     <div className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-500 dark:text-[#8E929C]">
+                      {(task.status === 'running' || task.status === 'needs_approval') && (
+                        <span
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full animate-status-pulse ${
+                            task.status === 'running' ? 'bg-blue-500' : 'bg-amber-500'
+                          }`}
+                          aria-hidden="true"
+                        />
+                      )}
                       <span className={`shrink-0 font-medium ${statusTextClass(task.status)}`}>
                         {statusLabel(task.status)}
                       </span>

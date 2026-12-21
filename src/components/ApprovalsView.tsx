@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, Edit3, X } from 'lucide-react';
+import { triggerHaptic } from '../lib/haptics';
 import { detectFatalCommand } from '../lib/security';
 import type { Agent, AgentTask } from '../types';
 import { formatClockTime, riskLabel, riskTextClass } from '../utils/format';
 import { AgentAvatar } from './AgentAvatar';
 import { FatalConfirmModal } from './FatalConfirmModal';
+import { SwipeableApprovalCard } from './SwipeableApprovalCard';
 
 interface ApprovalsViewProps {
   agents: Agent[];
   tasks: AgentTask[];
+  hapticsEnabled?: boolean;
   onApprove: (taskId: string, editedCommand?: string) => void;
   onApprovePlan: (taskId: string, editedNote?: string) => void;
   onReject: (taskId: string) => void;
@@ -19,6 +22,7 @@ interface ApprovalsViewProps {
 export function ApprovalsView({
   agents,
   tasks,
+  hapticsEnabled = true,
   onApprove,
   onApprovePlan,
   onReject,
@@ -46,6 +50,7 @@ export function ApprovalsView({
     const effectiveCmd = editedCommand?.trim() || task.pendingApproval.command;
     const check = detectFatalCommand(effectiveCmd, task.pendingApproval.riskLevel);
     if (check.isFatal) {
+      triggerHaptic('warning', hapticsEnabled);
       setFatalTarget({
         taskId: task.id,
         agentName: agentMap.get(task.agentId)?.name,
@@ -56,6 +61,7 @@ export function ApprovalsView({
       });
       return;
     }
+    triggerHaptic('success', hapticsEnabled);
     onApprove(task.id, editedCommand);
     setEditingId(null);
   };
@@ -163,9 +169,14 @@ export function ApprovalsView({
 
           {commandQueue.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-sm font-semibold text-slate-800 dark:text-[#E5E7EB]">
-                Menunggu Izin Perintah ({commandQueue.length})
-              </h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-800 dark:text-[#E5E7EB]">
+                  Menunggu Izin Perintah ({commandQueue.length})
+                </h2>
+                <span className="text-[11px] text-slate-500 dark:text-[#8E929C] lg:hidden">
+                  Geser kanan setujui · kiri tolak
+                </span>
+              </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 {commandQueue.map((task) => {
                   const approval = task.pendingApproval!;
@@ -174,9 +185,15 @@ export function ApprovalsView({
                   const currentCmd = drafts[task.id] ?? approval.command;
 
                   return (
-                    <article
+                    <SwipeableApprovalCard
                       key={task.id}
-                      className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#252830] dark:bg-[#181A1F]"
+                      disabled={isEditing}
+                      hapticsEnabled={hapticsEnabled}
+                      onSwipeApprove={() => handleRequestApprove(task)}
+                      onSwipeReject={() => onReject(task.id)}
+                    >
+                    <article
+                      className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#252830] dark:bg-[#181A1F]"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">
@@ -264,6 +281,7 @@ export function ApprovalsView({
                         </button>
                       </div>
                     </article>
+                    </SwipeableApprovalCard>
                   );
                 })}
               </div>

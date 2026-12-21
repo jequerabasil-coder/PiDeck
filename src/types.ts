@@ -261,6 +261,7 @@ export interface VpsSettings {
   pinHash?: string;
   pinSalt?: string;
   failoverEnabled: boolean;
+  hapticsEnabled: boolean;
 }
 
 export interface AppState {

@@ -230,6 +230,7 @@ export const INITIAL_VPS: VpsSettings = {
   bridgeUrl: '',
   pinEnabled: false,
   failoverEnabled: true,
+  hapticsEnabled: true,
 };
 
 export const INITIAL_SECRETS = [

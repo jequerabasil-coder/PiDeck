@@ -24,6 +24,7 @@ import { RoutinesView } from './components/RoutinesView';
 import { TaskInspector } from './components/TaskInspector';
 import { VpsView } from './components/VpsView';
 import { usePiDeckState } from './hooks/usePiDeckState';
+import { triggerHaptic } from './lib/haptics';
 import type { TabKey } from './types';
 import { formatRamGb } from './utils/format';
 
@@ -204,12 +205,15 @@ export default function App() {
                 </span>
                 {item.count !== undefined && (
                   <span
-                    className={`font-mono text-xs font-semibold tabular-nums ${
+                    className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums ${
                       item.key === 'approvals'
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-slate-500 dark:text-[#8E929C]'
                     }`}
                   >
+                    {item.key === 'approvals' && (
+                      <span className="h-2 w-2 rounded-full bg-amber-500 animate-status-pulse" aria-hidden="true" />
+                    )}
                     {item.count}
                   </span>
                 )}
@@ -222,7 +226,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => openNewTask()}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 whitespace-nowrap"
+            className="btn-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-medium text-white hover:bg-blue-500 whitespace-nowrap"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             {state.agents.length === 0 ? 'Buat Agent' : 'Task Baru'}
@@ -280,7 +284,7 @@ export default function App() {
             type="button"
             onClick={() => openNewTask()}
             aria-label={state.agents.length === 0 ? 'Buat agent pertama' : 'Buat task baru'}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-medium text-white active:scale-[0.98] whitespace-nowrap shrink-0"
+            className="btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 text-xs font-medium text-white whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Baru
@@ -290,7 +294,7 @@ export default function App() {
 
       {/* Main canvas */}
       <main className="lg:pl-60">
-        <div className="mx-auto max-w-7xl px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
+        <div key={activeTab} className="animate-tab-enter mx-auto max-w-7xl px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
           {activeTab === 'board' &&
             (showOnboarding ? (
               <OnboardingView
@@ -318,9 +322,18 @@ export default function App() {
                 metrics={metrics}
                 selectedTaskId={selectedTaskId}
                 onSelectTask={(id) => setSelectedTaskId(id)}
-                onApprove={(id) => approveTask(id)}
-                onApprovePlan={(id) => approvePlan(id)}
-                onReject={(id) => rejectTask(id)}
+                onApprove={(id) => {
+                  triggerHaptic('success', state.vps.hapticsEnabled);
+                  approveTask(id);
+                }}
+                onApprovePlan={(id) => {
+                  triggerHaptic('success', state.vps.hapticsEnabled);
+                  approvePlan(id);
+                }}
+                onReject={(id) => {
+                  triggerHaptic('reject', state.vps.hapticsEnabled);
+                  rejectTask(id);
+                }}
                 onToggleRun={toggleTaskRun}
                 onOpenNewTask={(agentId) => openNewTask(agentId)}
                 onOpenApprovalsTab={() => setActiveTab('approvals')}
@@ -346,6 +359,7 @@ export default function App() {
             <ApprovalsView
               agents={state.agents}
               tasks={state.tasks}
+              hapticsEnabled={state.vps.hapticsEnabled}
               onApprove={approveTask}
               onApprovePlan={approvePlan}
               onReject={rejectTask}
@@ -464,7 +478,10 @@ export default function App() {
                 <span className="flex items-center gap-0.5">
                   <Icon className="h-[19px] w-[19px]" aria-hidden="true" />
                   {item.count !== undefined && (
-                    <span className="font-mono text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                    <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                      {item.key === 'approvals' && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-status-pulse" aria-hidden="true" />
+                      )}
                       {item.count}
                     </span>
                   )}
@@ -483,10 +500,19 @@ export default function App() {
         task={selectedTask}
         agent={selectedAgent}
         onClose={() => setSelectedTaskId(null)}
-        onApprove={approveTask}
-        onApprovePlan={approvePlan}
+        onApprove={(id) => {
+          triggerHaptic('success', state.vps.hapticsEnabled);
+          approveTask(id);
+        }}
+        onApprovePlan={(id) => {
+          triggerHaptic('success', state.vps.hapticsEnabled);
+          approvePlan(id);
+        }}
         onRestoreCheckpoint={restoreCheckpoint}
-        onReject={rejectTask}
+        onReject={(id) => {
+          triggerHaptic('reject', state.vps.hapticsEnabled);
+          rejectTask(id);
+        }}
         onToggleRun={toggleTaskRun}
         onSendFollowUp={sendFollowUp}
         onForkFromNode={forkFromNode}
@@ -525,7 +551,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg lg:bottom-6 dark:bg-[#F5F5F7] dark:text-[#111214] whitespace-nowrap"
+          className="animate-toast-in fixed bottom-20 left-1/2 z-50 rounded-full bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg lg:bottom-6 dark:bg-[#F5F5F7] dark:text-[#111214] whitespace-nowrap"
         >
           {toast}
         </div>
