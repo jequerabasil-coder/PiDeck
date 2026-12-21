@@ -7,6 +7,7 @@ interface SpeechRecognitionResultLike {
 }
 
 interface SpeechRecognitionEventLike {
+  readonly resultIndex: number;
   readonly results: ArrayLike<SpeechRecognitionResultLike>;
 }
 
@@ -30,12 +31,26 @@ interface WindowWithSpeech extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
-export function useVoiceInput(onTranscript: (text: string) => void) {
+interface UseVoiceInputOptions {
+  continuous?: boolean;
+  interimResults?: boolean;
+  lang?: string;
+}
+
+export function useVoiceInput(
+  onTranscript: (text: string) => void,
+  options?: UseVoiceInputOptions
+) {
   const [listening, setListening] = useState(false);
+  const [interimTranscript, setInterimTranscript] = useState('');
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
+
+  const continuous = options?.continuous ?? false;
+  const interimResults = options?.interimResults ?? true;
+  const lang = options?.lang ?? 'id-ID';
 
   const isSupported =
     typeof window !== 'undefined' &&
@@ -50,46 +65,62 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
     } catch {
       // Ignore already stopped instances
     }
+    setInterimTranscript('');
     setListening(false);
   }, []);
 
-  const toggle = useCallback(() => {
+  const start = useCallback(() => {
     setVoiceNotice(null);
-    if (listening) {
-      stop();
-      return;
-    }
+    setInterimTranscript('');
+
     const w = window as WindowWithSpeech;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Ctor) {
-      setVoiceNotice('Browser ini belum mendukung dikte suara. Gunakan keyboard HP untuk mengetik.');
+      setVoiceNotice(
+        'Browser ini belum mendukung dikte suara langsung. Gunakan keyboard HP atau contoh cepat di bawah.'
+      );
       return;
     }
 
     try {
       const recognition = new Ctor();
-      recognition.lang = 'id-ID';
-      recognition.interimResults = false;
-      recognition.continuous = false;
+      recognition.lang = lang;
+      recognition.interimResults = interimResults;
+      recognition.continuous = continuous;
 
       recognition.onresult = (event) => {
-        const lastIdx = event.results.length - 1;
-        const transcript = event.results[lastIdx]?.[0]?.transcript?.trim();
-        if (transcript) {
-          onTranscriptRef.current(transcript);
+        let interim = '';
+        let finalChunk = '';
+        for (let i = event.resultIndex ?? 0; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          const text = result?.[0]?.transcript?.trim() ?? '';
+          if (!text) continue;
+          if (result.isFinal) {
+            finalChunk = finalChunk ? `${finalChunk} ${text}` : text;
+          } else {
+            interim = interim ? `${interim} ${text}` : text;
+          }
+        }
+        setInterimTranscript(interim);
+        if (finalChunk) {
+          onTranscriptRef.current(finalChunk);
         }
       };
 
       recognition.onerror = (event) => {
-        if (event.error === 'not-allowed') {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           setVoiceNotice('Izin mikrofon ditolak. Aktifkan izin mic di browser untuk dikte suara.');
-        } else {
-          setVoiceNotice('Suara tidak terbaca. Coba ulangi atau ketik langsung.');
+        } else if (event.error === 'no-speech') {
+          setVoiceNotice('Belum ada suara terdeteksi. Coba bicara lebih dekat ke mic.');
+        } else if (event.error !== 'aborted') {
+          setVoiceNotice('Suara belum terbaca dengan jelas. Coba ulangi atau ketik langsung.');
         }
+        setInterimTranscript('');
         setListening(false);
       };
 
       recognition.onend = () => {
+        setInterimTranscript('');
         setListening(false);
       };
 
@@ -98,9 +129,18 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
       setListening(true);
     } catch {
       setVoiceNotice('Gagal membuka mikrofon pada perangkat ini.');
+      setInterimTranscript('');
       setListening(false);
     }
-  }, [listening, stop]);
+  }, [continuous, interimResults, lang]);
+
+  const toggle = useCallback(() => {
+    if (listening) {
+      stop();
+    } else {
+      start();
+    }
+  }, [listening, start, stop]);
 
   useEffect(() => {
     return () => {
@@ -112,5 +152,14 @@ export function useVoiceInput(onTranscript: (text: string) => void) {
     };
   }, []);
 
-  return { isSupported, listening, voiceNotice, toggle, clearNotice: () => setVoiceNotice(null) };
+  return {
+    isSupported,
+    listening,
+    interimTranscript,
+    voiceNotice,
+    start,
+    stop,
+    toggle,
+    clearNotice: () => setVoiceNotice(null),
+  };
 }

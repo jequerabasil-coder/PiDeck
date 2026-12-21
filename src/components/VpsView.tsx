@@ -376,6 +376,23 @@ export function VpsView({
             />
           </label>
 
+          <label className="flex min-h-[48px] cursor-pointer items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+            <div>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                Proteksi Anti-Loop otomatis
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Jeda otomatis bila 1 task menyedot &ge; 60.000 token terus-menerus
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={vps.antiLoopEnabled}
+              onChange={(e) => onUpdateVps({ antiLoopEnabled: e.target.checked })}
+              className="h-5 w-5 rounded border-slate-300 accent-rose-600"
+            />
+          </label>
+
           <div className="flex flex-col gap-3 pt-1">
             <p className="text-xs leading-relaxed text-slate-500 dark:text-[#8E929C]">
               {vps.vpsConnected

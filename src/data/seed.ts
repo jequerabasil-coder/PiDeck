@@ -231,6 +231,8 @@ export const INITIAL_VPS: VpsSettings = {
   pinEnabled: false,
   failoverEnabled: true,
   hapticsEnabled: true,
+  emergencyFreeze: false,
+  antiLoopEnabled: true,
 };
 
 export const INITIAL_SECRETS = [

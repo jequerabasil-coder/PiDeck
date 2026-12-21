@@ -4,11 +4,14 @@ import {
   CalendarClock,
   LayoutGrid,
   MessageSquare,
+  Mic,
   Moon,
+  OctagonAlert,
   Plus,
   Server,
   ShieldAlert,
   Sun,
+  Unlock,
 } from 'lucide-react';
 import { AgentFilesModal } from './components/AgentFilesModal';
 import { AgentsView } from './components/AgentsView';
@@ -19,14 +22,16 @@ import { NewTaskModal } from './components/NewTaskModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { OnboardingView } from './components/OnboardingView';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { PanicKillSwitchModal } from './components/PanicKillSwitchModal';
 import { PinLockOverlay } from './components/PinLockOverlay';
 import { RoutinesView } from './components/RoutinesView';
 import { TaskInspector } from './components/TaskInspector';
+import { VoiceTaskModal } from './components/VoiceTaskModal';
 import { VpsView } from './components/VpsView';
 import { usePiDeckState } from './hooks/usePiDeckState';
 import { triggerHaptic } from './lib/haptics';
 import type { TabKey } from './types';
-import { formatRamGb } from './utils/format';
+import { formatClockTime, formatRamGb } from './utils/format';
 
 export default function App() {
   const {
@@ -53,6 +58,8 @@ export default function App() {
     setPinLock,
     disablePinLock,
     clearAuditLogs,
+    triggerPanicFreeze,
+    resumeFromPanicFreeze,
     importBackupState,
     addRoutine,
     toggleRoutine,
@@ -83,6 +90,8 @@ export default function App() {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [filesAgentId, setFilesAgentId] = useState<string | null>(null);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
+  const [voiceTaskOpen, setVoiceTaskOpen] = useState(false);
+  const [panicModalOpen, setPanicModalOpen] = useState(false);
   const [launchAgentId, setLaunchAgentId] = useState<string | undefined>(undefined);
   const [openCreateAgentForm, setOpenCreateAgentForm] = useState(false);
   const [isLocked, setIsLocked] = useState<boolean>(() =>
@@ -164,6 +173,27 @@ export default function App() {
     setNewTaskOpen(true);
   };
 
+  const openVoiceTask = () => {
+    if (state.agents.length === 0) {
+      startWithoutVps();
+      setOpenCreateAgentForm(true);
+      setActiveTab('agents');
+      notify('Buat agent pertamamu dulu sebelum dikte suara');
+      return;
+    }
+    triggerHaptic('tap', state.vps.hapticsEnabled);
+    setVoiceTaskOpen(true);
+  };
+
+  const handlePanicButton = () => {
+    triggerHaptic('warning', state.vps.hapticsEnabled);
+    if (state.vps.emergencyFreeze) {
+      resumeFromPanicFreeze();
+      return;
+    }
+    setPanicModalOpen(true);
+  };
+
   const goCreateAgent = () => {
     startWithoutVps();
     setOpenCreateAgentForm(true);
@@ -222,7 +252,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="space-y-3 border-t border-slate-200 p-4 dark:border-[#22252C]">
+        <div className="space-y-2.5 border-t border-slate-200 p-4 dark:border-[#22252C]">
           <button
             type="button"
             onClick={() => openNewTask()}
@@ -231,6 +261,29 @@ export default function App() {
             <Plus className="h-4 w-4" aria-hidden="true" />
             {state.agents.length === 0 ? 'Buat Agent' : 'Task Baru'}
           </button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={openVoiceTask}
+              className="btn-press flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-[#2C303A] dark:bg-[#1B1D23] dark:text-[#D3D6DD] dark:hover:bg-[#23262E] whitespace-nowrap"
+            >
+              <Mic className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+              Voice
+            </button>
+            <button
+              type="button"
+              onClick={handlePanicButton}
+              className={`btn-press flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap ${
+                state.vps.emergencyFreeze
+                  ? 'border-rose-500 bg-rose-600 text-white hover:bg-rose-500'
+                  : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-400 dark:hover:bg-rose-950/50'
+              }`}
+            >
+              <OctagonAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              {state.vps.emergencyFreeze ? 'Buka' : 'Freeze'}
+            </button>
+          </div>
 
           <PWAInstallButton fullWidth compact />
 
@@ -266,7 +319,32 @@ export default function App() {
           PiDeck
         </button>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handlePanicButton}
+            aria-label={
+              state.vps.emergencyFreeze
+                ? 'Buka Freeze Darurat'
+                : 'Panic Kill Switch — Bekukan semua agent'
+            }
+            className={`btn-press relative flex h-10 w-10 items-center justify-center rounded-xl transition-colors ${
+              state.vps.emergencyFreeze
+                ? 'bg-rose-600 text-white'
+                : metrics.runningCount > 0
+                ? 'bg-rose-50 text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400'
+                : 'text-slate-500 hover:bg-slate-100 dark:text-[#9CA0AA] dark:hover:bg-[#1E2027]'
+            }`}
+          >
+            <OctagonAlert className="h-[18px] w-[18px]" aria-hidden="true" />
+            {state.vps.emergencyFreeze && (
+              <span
+                className="animate-status-pulse absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-white"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setActiveTab('vps')}
@@ -294,6 +372,40 @@ export default function App() {
 
       {/* Main canvas */}
       <main className="lg:pl-60">
+        {state.vps.emergencyFreeze && (
+          <div
+            role="alert"
+            className="border-b border-rose-500/40 bg-rose-600 text-white dark:border-rose-900 dark:bg-rose-950/90"
+          >
+            <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <OctagonAlert className="mt-0.5 h-4 w-4 shrink-0 animate-status-pulse" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wide">
+                    Freeze Darurat Aktif
+                    {state.vps.emergencyFreezeAt
+                      ? ` · ${formatClockTime(state.vps.emergencyFreezeAt)}`
+                      : ''}
+                  </p>
+                  <p className="truncate text-xs text-rose-100">
+                    {state.vps.emergencyFreezeReason || 'Semua agent ditidurkan dan eksekusi dijeda.'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('success', state.vps.hapticsEnabled);
+                  resumeFromPanicFreeze();
+                }}
+                className="btn-press inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-white px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 dark:bg-rose-600 dark:text-white dark:hover:bg-rose-500 whitespace-nowrap"
+              >
+                <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                Buka Kunci
+              </button>
+            </div>
+          </div>
+        )}
         <div key={activeTab} className="animate-tab-enter mx-auto max-w-7xl px-4 py-5 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-10">
           {activeTab === 'board' &&
             (showOnboarding ? (
@@ -336,6 +448,7 @@ export default function App() {
                 }}
                 onToggleRun={toggleTaskRun}
                 onOpenNewTask={(agentId) => openNewTask(agentId)}
+                onOpenVoiceTask={openVoiceTask}
                 onOpenApprovalsTab={() => setActiveTab('approvals')}
               />
             ))}
@@ -543,6 +656,38 @@ export default function App() {
           if (createdId) {
             setSelectedTaskId(createdId);
           }
+        }}
+      />
+
+      {/* Voice Note -> Task sheet */}
+      <VoiceTaskModal
+        open={voiceTaskOpen}
+        agents={state.agents}
+        defaultRequirePlan={state.vps.defaultRequirePlan}
+        hapticsEnabled={state.vps.hapticsEnabled}
+        emergencyFreeze={state.vps.emergencyFreeze}
+        onClose={() => setVoiceTaskOpen(false)}
+        onSubmit={(agentId, prompt, startNow, planFirst) => {
+          const createdId = createTask(agentId, prompt, startNow, planFirst);
+          setActiveTab('board');
+          if (createdId) {
+            setSelectedTaskId(createdId);
+          }
+        }}
+      />
+
+      {/* Panic Kill Switch modal */}
+      <PanicKillSwitchModal
+        open={panicModalOpen}
+        runningCount={metrics.runningCount}
+        awakeAgentsCount={metrics.awakeAgentsCount}
+        estimatedFreeRamMb={metrics.awakeRamMb}
+        activeRoutinesCount={metrics.activeRoutinesCount}
+        onCancel={() => setPanicModalOpen(false)}
+        onConfirm={(options) => {
+          triggerHaptic('warning', state.vps.hapticsEnabled);
+          triggerPanicFreeze(options);
+          setPanicModalOpen(false);
         }}
       />
 

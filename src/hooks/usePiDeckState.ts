@@ -192,6 +192,12 @@ function normalizeState(parsed: Partial<AppState>): AppState {
       pinEnabled: Boolean(rawVps.pinEnabled && rawVps.pinHash && rawVps.pinSalt),
       failoverEnabled: typeof rawVps.failoverEnabled === 'boolean' ? rawVps.failoverEnabled : true,
       hapticsEnabled: typeof rawVps.hapticsEnabled === 'boolean' ? rawVps.hapticsEnabled : true,
+      emergencyFreeze: Boolean(rawVps.emergencyFreeze),
+      emergencyFreezeAt:
+        typeof rawVps.emergencyFreezeAt === 'number' ? rawVps.emergencyFreezeAt : undefined,
+      emergencyFreezeReason:
+        typeof rawVps.emergencyFreezeReason === 'string' ? rawVps.emergencyFreezeReason : undefined,
+      antiLoopEnabled: typeof rawVps.antiLoopEnabled === 'boolean' ? rawVps.antiLoopEnabled : true,
     },
   };
 }
@@ -249,12 +255,14 @@ export function usePiDeckState() {
   useEffect(() => {
     const interval = window.setInterval(() => {
       setState((prev) => {
+        if (prev.vps.emergencyFreeze) return prev;
         const hasRunning = prev.tasks.some((t) => t.status === 'running');
         if (!hasRunning) return prev;
 
         const tokenDeltaByAgent = new Map<string, number>();
         const agentMap = new Map(prev.agents.map((a) => [a.id, a]));
         let changed = false;
+        let nextAuditLogs = prev.auditLogs;
 
         const nextTasks = prev.tasks.map((task): AgentTask => {
           if (task.status !== 'running') return task;
@@ -264,6 +272,40 @@ export function usePiDeckState() {
           const tokenStep = 1400;
           const prevAdded = tokenDeltaByAgent.get(task.agentId) ?? 0;
           const projectedToday = (ag?.tokensUsedToday ?? 0) + prevAdded + tokenStep;
+
+          // Anti-Loop guard: auto-pause runaway task if token burn spikes too high
+          if (prev.vps.antiLoopEnabled && task.tokensUsed + tokenStep >= 60_000) {
+            const branchNodes = task.nodes.filter((n) => n.branchId === task.activeBranchId);
+            const parentId = branchNodes[branchNodes.length - 1]?.id ?? null;
+            const now = Date.now();
+            nextAuditLogs = appendAudit(nextAuditLogs, {
+              action: 'panic_freeze',
+              agentName: ag?.name ?? 'agent',
+              taskId: task.id,
+              taskTitle: task.title,
+              summary: 'Anti-Loop otomatis menjeda task karena lonjakan token',
+              note: `Pemakaian mencapai ${(task.tokensUsed + tokenStep).toLocaleString('id-ID')} token dalam satu sesi.`,
+            });
+            return {
+              ...task,
+              status: 'paused',
+              currentStepLabel: 'Anti-Loop aktif · dijeda otomatis',
+              updatedAt: now,
+              nodes: [
+                ...task.nodes,
+                {
+                  id: makeId('nd'),
+                  branchId: task.activeBranchId,
+                  parentId,
+                  kind: 'note',
+                  title: 'Dijeda otomatis oleh Proteksi Anti-Loop',
+                  detail:
+                    'Pemakaian token satu task melampaui batas aman (60.000 token). Periksa instruksi sebelum melanjutkan.',
+                  timestamp: now,
+                },
+              ],
+            };
+          }
 
           // Daily budget brake (Rem Biaya Token)
           if (prev.vps.budgetStopEnabled && ag && projectedToday >= ag.dailyTokenLimit) {
@@ -435,6 +477,7 @@ export function usePiDeckState() {
           ...prev,
           agents: nextAgents,
           tasks: nextTasks,
+          auditLogs: nextAuditLogs,
           tokenHistory: syncTodayTokenHistory(prev.tokenHistory, nextAgents),
         };
       });
@@ -462,12 +505,17 @@ export function usePiDeckState() {
       const branchId = makeId('br');
       const firstNodeId = makeId('nd');
 
+      const isFrozen = state.vps.emergencyFreeze;
       const runningCount = state.tasks.filter((t) => t.status === 'running').length;
-      const canRun = startImmediately && runningCount < state.vps.maxConcurrent;
+      const canRun = !isFrozen && startImmediately && runningCount < state.vps.maxConcurrent;
 
       let status: AgentTask['status'] = 'queued';
-      let label = 'Antre · menunggu slot atau klik Jalankan';
-      let noticeText = `Masuk antrean (batas paralel ${state.vps.maxConcurrent} agent)`;
+      let label = isFrozen
+        ? 'Antre aman · sistem sedang Freeze Darurat'
+        : 'Antre · menunggu slot atau klik Jalankan';
+      let noticeText = isFrozen
+        ? 'Freeze Darurat aktif · task disimpan ke antrean aman'
+        : `Masuk antrean (batas paralel ${state.vps.maxConcurrent} agent)`;
 
       if (usePlan) {
         status = 'needs_plan';
@@ -532,7 +580,14 @@ export function usePiDeckState() {
       notify(noticeText);
       return taskId;
     },
-    [notify, state.agents, state.tasks, state.vps.defaultRequirePlan, state.vps.maxConcurrent]
+    [
+      notify,
+      state.agents,
+      state.tasks,
+      state.vps.defaultRequirePlan,
+      state.vps.emergencyFreeze,
+      state.vps.maxConcurrent,
+    ]
   );
 
   const approvePlan = useCallback(
@@ -786,6 +841,10 @@ export function usePiDeckState() {
       }
 
       if (target.status === 'queued' || target.status === 'paused') {
+        if (state.vps.emergencyFreeze) {
+          notify('Freeze Darurat masih aktif. Buka kunci di banner atas dulu.');
+          return;
+        }
         const runningCount = state.tasks.filter((t) => t.status === 'running').length;
         if (runningCount >= state.vps.maxConcurrent) {
           notify(`Batas paralel VPS (${state.vps.maxConcurrent} agent) sudah penuh`);
@@ -811,7 +870,7 @@ export function usePiDeckState() {
         notify('Task dijalankan');
       }
     },
-    [notify, state.tasks, state.vps.maxConcurrent]
+    [notify, state.tasks, state.vps.emergencyFreeze, state.vps.maxConcurrent]
   );
 
   const sendFollowUp = useCallback(
@@ -1150,6 +1209,103 @@ export function usePiDeckState() {
       auditLogs: [],
     }));
     notify('Riwayat audit dibersihkan');
+  }, [notify]);
+
+  const triggerPanicFreeze = useCallback(
+    (options?: { reason?: string; pauseRoutines?: boolean }) => {
+      const now = Date.now();
+      const cleanReason = options?.reason?.trim() || 'Diaktifkan manual lewat Panic Kill Switch';
+      const pauseRoutines = Boolean(options?.pauseRoutines);
+      let frozenTaskCount = 0;
+      let sleptAgentCount = 0;
+      let pausedRoutineCount = 0;
+
+      setState((prev) => {
+        const nextTasks = prev.tasks.map((task): AgentTask => {
+          if (task.status !== 'running') return task;
+          frozenTaskCount += 1;
+          const branchNodes = task.nodes.filter((n) => n.branchId === task.activeBranchId);
+          const parentId = branchNodes[branchNodes.length - 1]?.id ?? null;
+          return {
+            ...task,
+            status: 'paused',
+            currentStepLabel: 'Dibekukan oleh Panic Kill Switch',
+            updatedAt: now,
+            nodes: [
+              ...task.nodes,
+              {
+                id: makeId('nd'),
+                branchId: task.activeBranchId,
+                parentId,
+                kind: 'note',
+                title: 'Freeze Darurat diaktifkan',
+                detail: cleanReason,
+                timestamp: now,
+              },
+            ],
+          };
+        });
+
+        const nextAgents = prev.agents.map((ag) => {
+          if (!ag.isSleeping) sleptAgentCount += 1;
+          return { ...ag, isSleeping: true };
+        });
+
+        const nextRoutines = pauseRoutines
+          ? prev.routines.map((rt) => {
+              if (!rt.enabled) return rt;
+              pausedRoutineCount += 1;
+              return { ...rt, enabled: false };
+            })
+          : prev.routines;
+
+        return {
+          ...prev,
+          agents: nextAgents,
+          tasks: nextTasks,
+          routines: nextRoutines,
+          vps: {
+            ...prev.vps,
+            emergencyFreeze: true,
+            emergencyFreezeAt: now,
+            emergencyFreezeReason: cleanReason,
+          },
+          auditLogs: appendAudit(prev.auditLogs, {
+            action: 'panic_freeze',
+            agentName: 'Semua Agent',
+            summary: `Panic Kill Switch aktif (${frozenTaskCount} task dijeda, ${sleptAgentCount} agent ditidurkan)`,
+            note:
+              pausedRoutineCount > 0
+                ? `${cleanReason} · ${pausedRoutineCount} rutinitas ikut dinonaktifkan.`
+                : cleanReason,
+          }),
+        };
+      });
+
+      notify(
+        `FREEZE AKTIF: ${frozenTaskCount} task dijeda · ${sleptAgentCount} agent ditidurkan`
+      );
+    },
+    [notify]
+  );
+
+  const resumeFromPanicFreeze = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      vps: {
+        ...prev.vps,
+        emergencyFreeze: false,
+        emergencyFreezeAt: undefined,
+        emergencyFreezeReason: undefined,
+      },
+      auditLogs: appendAudit(prev.auditLogs, {
+        action: 'panic_resume',
+        agentName: 'Semua Agent',
+        summary: 'Freeze Darurat dibuka — workspace siap dijalankan kembali',
+        note: 'Task tetap dijeda agar bisa dilanjutkan satu per satu dengan aman.',
+      }),
+    }));
+    notify('Freeze dibuka · jalankan ulang task saat siap');
   }, [notify]);
 
   const importBackupState = useCallback(
@@ -1724,7 +1880,9 @@ export function usePiDeckState() {
       return sum + (ag?.isSleeping ? 0 : Math.round((ag?.ramMb ?? 380) * 0.45));
     }, 0);
     const sleepingAgents = state.agents.filter((a) => a.isSleeping);
+    const awakeAgents = state.agents.filter((a) => !a.isSleeping);
     const savedRamMb = sleepingAgents.reduce((sum, a) => sum + a.ramMb, 0);
+    const awakeRamMb = awakeAgents.reduce((sum, a) => sum + a.ramMb, 0);
     const usedRamMb = state.vps.osOverheadMb + activeRamMb + waitingRamMb;
     const avgPerAgentMb =
       state.agents.length > 0
@@ -1744,6 +1902,8 @@ export function usePiDeckState() {
       doneCount: done.length,
       usedRamMb,
       savedRamMb,
+      awakeRamMb,
+      awakeAgentsCount: awakeAgents.length,
       sleepingCount: sleepingAgents.length,
       avgPerAgentMb,
       totalTokensToday,
@@ -1776,6 +1936,8 @@ export function usePiDeckState() {
     setPinLock,
     disablePinLock,
     clearAuditLogs,
+    triggerPanicFreeze,
+    resumeFromPanicFreeze,
     importBackupState,
     addRoutine,
     toggleRoutine,

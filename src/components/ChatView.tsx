@@ -442,7 +442,24 @@ export function ChatView({
             ))}
           </div>
 
-          {/* Voice notice if browser mic has feedback */}
+          {/* Voice live transcript / notice feedback */}
+          {voice.listening && (
+            <div className="flex items-center gap-2 border-t border-slate-100 bg-rose-50/70 px-3.5 py-2 text-xs text-rose-700 dark:border-[#24272F] dark:bg-rose-950/25 dark:text-rose-300">
+              <span className="flex h-3.5 items-center gap-0.5 shrink-0" aria-hidden="true">
+                {[0, 120, 240].map((delay, i) => (
+                  <span
+                    key={i}
+                    className="animate-voice-bar h-3 w-0.5 rounded-full bg-rose-500"
+                    style={{ animationDelay: `${delay}ms` }}
+                  />
+                ))}
+              </span>
+              <span className="truncate">
+                {voice.interimTranscript || 'Mendengarkan… silakan bicara'}
+              </span>
+            </div>
+          )}
+
           {voice.voiceNotice && (
             <p className="border-t border-slate-100 px-3.5 py-2 text-xs text-amber-700 dark:border-[#24272F] dark:text-amber-400">
               {voice.voiceNotice}
@@ -454,24 +471,22 @@ export function ChatView({
             onSubmit={handleSubmit}
             className="flex shrink-0 items-center gap-2 border-t border-slate-100 p-3 dark:border-[#24272F]"
           >
-            {voice.isSupported && (
-              <button
-                type="button"
-                aria-label={voice.listening ? 'Hentikan rekaman suara' : 'Dikte pesan dengan suara'}
-                onClick={voice.toggle}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                  voice.listening
-                    ? 'border-rose-500 bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#323640] dark:text-[#9CA0AA] dark:hover:bg-[#23262F]'
-                }`}
-              >
-                {voice.listening ? (
-                  <MicOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Mic className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              aria-label={voice.listening ? 'Hentikan rekaman suara' : 'Dikte pesan dengan suara'}
+              onClick={voice.toggle}
+              className={`btn-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                voice.listening
+                  ? 'border-rose-500 bg-rose-600 text-white'
+                  : 'border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#323640] dark:text-[#9CA0AA] dark:hover:bg-[#23262F]'
+              }`}
+            >
+              {voice.listening ? (
+                <MicOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Mic className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
 
             <input
               type="text"

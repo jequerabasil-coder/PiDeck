@@ -18,7 +18,7 @@ import {
 import type { AppState, AuditLogAction, AuditLogEntry, VpsSettings } from '../types';
 import { formatClockTime, formatRelativeTime } from '../utils/format';
 
-type AuditFilter = 'all' | 'approve' | 'reject' | 'plan_undo' | 'failover';
+type AuditFilter = 'all' | 'approve' | 'reject' | 'plan_undo' | 'failover' | 'panic';
 
 interface SecurityBackupSectionProps {
   state: AppState;
@@ -44,6 +44,10 @@ function actionLabel(action: AuditLogAction): string {
       return 'Undo';
     case 'failover':
       return 'Failover';
+    case 'panic_freeze':
+      return 'Freeze';
+    case 'panic_resume':
+      return 'Pulih';
   }
 }
 
@@ -59,6 +63,10 @@ function actionTextClass(action: AuditLogAction): string {
       return 'text-amber-700 dark:text-amber-400';
     case 'failover':
       return 'text-indigo-700 dark:text-indigo-400';
+    case 'panic_freeze':
+      return 'text-rose-700 dark:text-rose-400';
+    case 'panic_resume':
+      return 'text-emerald-700 dark:text-emerald-400';
   }
 }
 
@@ -92,6 +100,9 @@ export function SecurityBackupSection({
       if (auditFilter === 'reject') return entry.action === 'reject_cmd';
       if (auditFilter === 'plan_undo') {
         return entry.action === 'approve_plan' || entry.action === 'restore_checkpoint';
+      }
+      if (auditFilter === 'panic') {
+        return entry.action === 'panic_freeze' || entry.action === 'panic_resume';
       }
       return entry.action === 'failover';
     });
@@ -168,6 +179,7 @@ export function SecurityBackupSection({
     { key: 'reject', label: 'Ditolak' },
     { key: 'plan_undo', label: 'Rencana/Undo' },
     { key: 'failover', label: 'Failover' },
+    { key: 'panic', label: 'Freeze' },
   ];
 
   return (

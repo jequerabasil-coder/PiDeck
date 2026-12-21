@@ -215,7 +215,9 @@ export type AuditLogAction =
   | 'reject_cmd'
   | 'approve_plan'
   | 'restore_checkpoint'
-  | 'failover';
+  | 'failover'
+  | 'panic_freeze'
+  | 'panic_resume';
 
 export interface AuditLogEntry {
   id: string;
@@ -262,6 +264,10 @@ export interface VpsSettings {
   pinSalt?: string;
   failoverEnabled: boolean;
   hapticsEnabled: boolean;
+  emergencyFreeze: boolean;
+  emergencyFreezeAt?: number;
+  emergencyFreezeReason?: string;
+  antiLoopEnabled: boolean;
 }
 
 export interface AppState {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Columns3, List, Plus, Search, X } from 'lucide-react';
+import { Check, Columns3, List, Mic, Plus, Search, X } from 'lucide-react';
 import type { Agent, AgentTask, VpsSettings } from '../types';
 import { formatClockTime, formatRamGb, statusLabel, statusTextClass } from '../utils/format';
 import { detectFatalCommand } from '../lib/security';
@@ -32,6 +32,7 @@ interface BoardViewProps {
   onReject: (taskId: string) => void;
   onToggleRun: (taskId: string) => void;
   onOpenNewTask: (agentId?: string) => void;
+  onOpenVoiceTask?: () => void;
   onOpenApprovalsTab: () => void;
 }
 
@@ -47,6 +48,7 @@ export function BoardView({
   onReject,
   onToggleRun,
   onOpenNewTask,
+  onOpenVoiceTask,
   onOpenApprovalsTab,
 }: BoardViewProps) {
   const [filter, setFilter] = useState<MobileFilter>('all');
@@ -378,8 +380,20 @@ export function BoardView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari task atau ketik @ untuk mulai cepat…"
-            className="min-h-[48px] w-full rounded-full border border-slate-200 bg-white pl-11 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-[#2A2D36] dark:bg-[#1E2026] dark:text-[#F5F5F7] dark:placeholder:text-[#7F838D]"
+            className={`min-h-[48px] w-full rounded-full border border-slate-200 bg-white pl-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none dark:border-[#2A2D36] dark:bg-[#1E2026] dark:text-[#F5F5F7] dark:placeholder:text-[#7F838D] ${
+              onOpenVoiceTask ? 'pr-14' : 'pr-4'
+            }`}
           />
+          {onOpenVoiceTask && (
+            <button
+              type="button"
+              onClick={onOpenVoiceTask}
+              aria-label="Buat task dengan suara (Voice Note)"
+              className="btn-press absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-blue-600/12 text-blue-600 hover:bg-blue-600/20 dark:bg-blue-500/20 dark:text-blue-400 dark:hover:bg-blue-500/30"
+            >
+              <Mic className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* @ mention quick agent picker */}
