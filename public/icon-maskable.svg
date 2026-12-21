@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <!-- Full-bleed background for Android maskable icon safe-zone (content kept inside central 72%) -->
+  <rect width="512" height="512" fill="#111214"/>
+  <g transform="translate(88 88) scale(0.65625)">
+    <rect x="24" y="24" width="464" height="464" rx="100" fill="#181A1F" stroke="#252830" stroke-width="6"/>
+    <rect x="108" y="124" width="132" height="112" rx="28" fill="#2563EB"/>
+    <rect x="272" y="124" width="132" height="112" rx="28" fill="#2B303B"/>
+    <rect x="108" y="268" width="296" height="120" rx="30" fill="#1F2430" stroke="#303645" stroke-width="6"/>
+    <circle cx="152" cy="180" r="15" fill="#F5F5F7"/>
+    <circle cx="196" cy="180" r="15" fill="#F5F5F7"/>
+    <rect x="310" y="168" width="56" height="24" rx="12" fill="#60A5FA"/>
+    <rect x="150" y="316" width="104" height="24" rx="12" fill="#3B82F6"/>
+    <circle cx="312" cy="328" r="15" fill="#34D399"/>
+    <circle cx="356" cy="328" r="15" fill="#FBBF24"/>
+  </g>
+</svg>

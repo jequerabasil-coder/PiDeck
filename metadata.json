@@ -1,0 +1,6 @@
+{
+  "name": "PiDeck — Workspace Multi-Agent Pi CLI",
+  "description": "Workspace mobile-first untuk memantau, mengobrol, menjadwalkan rutinitas 24/7, dan mengoordinasikan banyak agent Pi CLI secara paralel di VPS.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

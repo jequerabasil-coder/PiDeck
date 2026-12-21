@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#111214"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#181A1F" stroke="#252830" stroke-width="4"/>
+  <!-- Stylized PiDeck multi-agent deck bars & node grid -->
+  <rect x="116" y="132" width="124" height="104" rx="26" fill="#2563EB"/>
+  <rect x="272" y="132" width="124" height="104" rx="26" fill="#2B303B"/>
+  <rect x="116" y="268" width="280" height="112" rx="28" fill="#1F2430" stroke="#303645" stroke-width="4"/>
+  <!-- Clean geometric agent eyes / indicators -->
+  <circle cx="158" cy="184" r="14" fill="#F5F5F7"/>
+  <circle cx="198" cy="184" r="14" fill="#F5F5F7"/>
+  <rect x="308" y="172" width="52" height="24" rx="12" fill="#60A5FA"/>
+  <rect x="156" y="310" width="96" height="24" rx="12" fill="#3B82F6"/>
+  <circle cx="310" cy="322" r="14" fill="#34D399"/>
+  <circle cx="352" cy="322" r="14" fill="#FBBF24"/>
+</svg>
