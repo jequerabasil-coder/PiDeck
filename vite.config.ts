@@ -112,9 +112,16 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
-    server: {
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
+    server:
+      process.env.DISABLE_HMR === 'true' || Boolean(process.env.K_SERVICE)
+        ? {
+            hmr: false,
+            ws: false as const,
+            watch: null,
+          }
+        : {
+            hmr: true,
+            watch: {},
+          },
   };
 });

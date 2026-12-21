@@ -22,6 +22,7 @@ import {
 import type { Agent, AgentTask, AvatarShape, AvatarStyle, CustomProvider } from '../types';
 import { compressAvatarFromFile } from '../utils/image';
 import { AVATAR_SHAPES, AVATAR_STYLES, AgentAvatar } from './AgentAvatar';
+import { ModelPicker } from './ModelPicker';
 
 interface AgentsViewProps {
   agents: Agent[];
@@ -175,7 +176,7 @@ export function AgentsView({
       name: name.trim(),
       role: role.trim() || 'Asisten Pribadi',
       workspace: workspace.trim() || '~/projects/app',
-      model,
+      model: model.trim() || MODEL_OPTIONS[0],
       fallbackModel: fallbackModel.trim() || undefined,
       ramMb,
       enabled: true,
@@ -434,68 +435,27 @@ export function AgentsView({
                 className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-xs text-slate-900 focus:border-blue-500 focus:outline-none dark:border-[#323640] dark:bg-[#111214] dark:text-[#F5F5F7]"
               />
             </div>
-            <div>
-              <label htmlFor="ag-model" className="block text-xs font-medium text-slate-600 dark:text-[#9CA0AA]">
-                Model AI
-              </label>
-              <select
-                id="ag-model"
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-[#323640] dark:bg-[#111214] dark:text-[#F5F5F7]"
-              >
-                <optgroup label="Model Bawaan">
-                  {MODEL_OPTIONS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </optgroup>
-                {customProviders.map((cp) => (
-                  <optgroup key={cp.id} label={`Custom: ${cp.name}`}>
-                    {cp.models.map((m) => {
-                      const val = `${cp.name}/${m}`;
-                      return (
-                        <option key={`${cp.id}-${m}`} value={val}>
-                          {m} ({cp.name})
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
+            <ModelPicker
+              id="ag-model"
+              label="Model AI"
+              value={model}
+              onChange={setModel}
+              customProviders={customProviders}
+              placeholder="mis. openrouter/qwen3-coder atau llama3.2"
+              liveUpdate
+            />
             <div className="sm:col-span-2">
-              <label htmlFor="ag-fallback-model" className="block text-xs font-medium text-slate-600 dark:text-[#9CA0AA]">
-                Model Cadangan / Failover (opsional)
-              </label>
-              <select
+              <ModelPicker
                 id="ag-fallback-model"
+                label="Model Cadangan / Failover (opsional)"
                 value={fallbackModel}
-                onChange={(e) => setFallbackModel(e.target.value)}
-                className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-[#323640] dark:bg-[#111214] dark:text-[#F5F5F7]"
-              >
-                <option value="">Tanpa cadangan</option>
-                <optgroup label="Model Bawaan">
-                  {MODEL_OPTIONS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </optgroup>
-                {customProviders.map((cp) => (
-                  <optgroup key={cp.id} label={`Custom: ${cp.name}`}>
-                    {cp.models.map((m) => {
-                      const val = `${cp.name}/${m}`;
-                      return (
-                        <option key={`${cp.id}-fb-${m}`} value={val}>
-                          {m} ({cp.name})
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                ))}
-              </select>
+                onChange={setFallbackModel}
+                customProviders={customProviders}
+                allowEmpty
+                emptyLabel="Tanpa cadangan"
+                placeholder="mis. ollama/qwen3:8b atau deepseek-chat"
+                liveUpdate
+              />
             </div>
           </div>
 
@@ -732,84 +692,30 @@ export function AgentsView({
 
                 <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 dark:border-[#24272F]">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor={`model-${ag.id}`}
-                        className="block text-[11px] font-medium text-slate-500 dark:text-[#8E929C]"
-                      >
-                        Model Utama · <span className="font-mono">{ag.workspace}</span>
-                      </label>
-                      <select
-                        id={`model-${ag.id}`}
-                        value={ag.model}
-                        onChange={(e) => onUpdateModel(ag.id, e.target.value)}
-                        className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-[#2E323C] dark:bg-[#111214] dark:text-[#E5E7EB]"
-                      >
-                        <optgroup label="Model Bawaan">
-                          {MODEL_OPTIONS.map((m) => (
-                            <option key={m} value={m}>
-                              {m}
-                            </option>
-                          ))}
-                        </optgroup>
-                        {customProviders.map((cp) => (
-                          <optgroup key={cp.id} label={`Custom: ${cp.name}`}>
-                            {cp.models.map((m) => {
-                              const val = `${cp.name}/${m}`;
-                              return (
-                                <option key={`${cp.id}-${m}`} value={val}>
-                                  {m} ({cp.name})
-                                </option>
-                              );
-                            })}
-                          </optgroup>
-                        ))}
-                        {!MODEL_OPTIONS.includes(ag.model as (typeof MODEL_OPTIONS)[number]) &&
-                          !customProviders.some((cp) => cp.models.some((m) => `${cp.name}/${m}` === ag.model)) && (
-                            <option value={ag.model}>{ag.model}</option>
-                          )}
-                      </select>
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`fallback-${ag.id}`}
-                        className="block text-[11px] font-medium text-slate-500 dark:text-[#8E929C]"
-                      >
-                        Model Cadangan (Failover)
-                      </label>
-                      <select
-                        id={`fallback-${ag.id}`}
-                        value={ag.fallbackModel ?? ''}
-                        onChange={(e) => onUpdateFallbackModel(ag.id, e.target.value)}
-                        className="mt-1 min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 font-mono text-xs text-slate-800 focus:border-blue-500 focus:outline-none dark:border-[#2E323C] dark:bg-[#111214] dark:text-[#E5E7EB]"
-                      >
-                        <option value="">Tanpa cadangan</option>
-                        <optgroup label="Model Bawaan">
-                          {MODEL_OPTIONS.map((m) => (
-                            <option key={m} value={m}>
-                              {m}
-                            </option>
-                          ))}
-                        </optgroup>
-                        {customProviders.map((cp) => (
-                          <optgroup key={cp.id} label={`Custom: ${cp.name}`}>
-                            {cp.models.map((m) => {
-                              const val = `${cp.name}/${m}`;
-                              return (
-                                <option key={`${cp.id}-fb-${m}`} value={val}>
-                                  {m} ({cp.name})
-                                </option>
-                              );
-                            })}
-                          </optgroup>
-                        ))}
-                        {ag.fallbackModel &&
-                          !MODEL_OPTIONS.includes(ag.fallbackModel as (typeof MODEL_OPTIONS)[number]) &&
-                          !customProviders.some((cp) => cp.models.some((m) => `${cp.name}/${m}` === ag.fallbackModel)) && (
-                            <option value={ag.fallbackModel}>{ag.fallbackModel}</option>
-                          )}
-                      </select>
-                    </div>
+                    <ModelPicker
+                      id={`model-${ag.id}`}
+                      label={
+                        <>
+                          Model Utama · <span className="font-mono">{ag.workspace}</span>
+                        </>
+                      }
+                      value={ag.model}
+                      onChange={(val) => onUpdateModel(ag.id, val)}
+                      customProviders={customProviders}
+                      placeholder="mis. ollama/qwen3:14b"
+                      compact
+                    />
+                    <ModelPicker
+                      id={`fallback-${ag.id}`}
+                      label="Model Cadangan (Failover)"
+                      value={ag.fallbackModel ?? ''}
+                      onChange={(val) => onUpdateFallbackModel(ag.id, val)}
+                      customProviders={customProviders}
+                      allowEmpty
+                      emptyLabel="Tanpa cadangan"
+                      placeholder="mis. deepseek-chat"
+                      compact
+                    />
                   </div>
                   <button
                     type="button"

@@ -26,10 +26,42 @@ app.get('/api/health', (_req, res) => {
 
 async function start() {
   if (!IS_PROD) {
+    const disableHmr = process.env.DISABLE_HMR === 'true' || Boolean(process.env.K_SERVICE);
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: disableHmr
+        ? {
+            middlewareMode: true,
+            hmr: false,
+            ws: false as const,
+            watch: null,
+          }
+        : {
+            middlewareMode: true,
+            hmr: true,
+            watch: {},
+          },
       appType: 'spa',
+    });
+    app.use(async (req, res, next) => {
+      if (disableHmr && req.path === '/@vite/client') {
+        try {
+          const result = await vite.transformRequest('/@vite/client');
+          if (result?.code) {
+            const patched = result.code.replace(
+              'transport.connect(createHMRHandler(handleMessage));',
+              '/* HMR WebSocket disabled in preview environment */'
+            );
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache');
+            res.end(patched);
+            return;
+          }
+        } catch {
+          // Fall through to default Vite middleware on error
+        }
+      }
+      next();
     });
     app.use(vite.middlewares);
   } else {
